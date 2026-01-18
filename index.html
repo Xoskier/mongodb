@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MongoDB</title>
+</head>
+<body>
+
+<h2>Dodaj zadanie</h2>
+
+<input id="title" placeholder="Tytuł">
+<input id="description" placeholder="Opis">
+
+<select id="status">
+  <option>do zrobienia</option>
+  <option>w toku</option>
+  <option>zakończone</option>
+</select>
+
+<button onclick="addTask()">Dodaj</button>
+
+<hr>
+
+<h2>Lista zadań</h2>
+<div id="tasks"></div>
+
+<script>
+async function loadTasks() {
+  const res = await fetch('/tasks');
+  const tasks = await res.json();
+
+  const div = document.getElementById('tasks');
+  div.innerHTML = '';
+
+  tasks.forEach(t => {
+    div.innerHTML += `
+      <div class="task">
+        <b>${t.title}</b><br>
+        ${t.description}<br>
+
+        <select onchange="updateTask('${t._id}', this.value)">
+          <option ${t.status === 'do zrobienia' ? 'selected' : ''}>do zrobienia</option>
+          <option ${t.status === 'w toku' ? 'selected' : ''}>w toku</option>
+          <option ${t.status === 'zakończone' ? 'selected' : ''}>zakończone</option>
+        </select>
+
+        <button onclick="deleteTask('${t._id}')">Usuń</button>
+      </div>
+    `;
+  });
+}
+
+async function addTask() {
+  await fetch('/tasks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: title.value,
+      description: description.value,
+      status: status.value
+    })
+  });
+
+  title.value = '';
+  description.value = '';
+  loadTasks();
+}
+
+async function updateTask(id, status) {
+  await fetch('/tasks/' + id, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+
+  loadTasks();
+}
+
+async function deleteTask(id) {
+  await fetch('/tasks/' + id, { method: 'DELETE' });
+  loadTasks();
+}
+
+loadTasks();
+</script>
+
+</body>
+</html>
